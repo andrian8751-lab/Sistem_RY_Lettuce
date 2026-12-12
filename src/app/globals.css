@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --utama-900: #14532d;
+  --utama-700: #1e7a3c;
+  --utama-100: #cdebd6;
+  --utama-50: #e8f5ec;
+  --aksen-limau: #a3d65c;
+
+  --peringatan-utama: #f59e0b;
+  --peringatan-latar: #fef3c7;
+  --peringatan-teks: #92400e;
+
+  --bahaya-utama: #d32f2f;
+  --bahaya-latar: #fdecec;
+
+  --informasi-utama: #1976d2;
+  --informasi-latar: #e3f0fc;
+
+  --netral-teks-utama: #1a2b20;
+  --netral-teks-sekunder: #5b6b61;
+  --netral-garis: #d9e2db;
+  --netral-latar: #f6f8f5;
+  --netral-permukaan: #ffffff;
+}
+
+@theme inline {
+  --color-utama-900: var(--utama-900);
+  --color-utama-700: var(--utama-700);
+  --color-utama-100: var(--utama-100);
+  --color-utama-50: var(--utama-50);
+  --color-aksen-limau: var(--aksen-limau);
+  --color-netral-teks-utama: var(--netral-teks-utama);
+  --color-netral-teks-sekunder: var(--netral-teks-sekunder);
+  --color-netral-garis: var(--netral-garis);
+  --color-netral-latar: var(--netral-latar);
+  --color-netral-permukaan: var(--netral-permukaan);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--netral-latar);
+  color: var(--netral-teks-utama);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

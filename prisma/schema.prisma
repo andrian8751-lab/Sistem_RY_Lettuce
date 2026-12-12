@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Karyawan {
+  id_karyawan   Int                @id @default(autoincrement())
+  username      String             @unique
+  password_hash String
+  nama_karyawan String
+  peran_akses   String             // 'Owner' | 'Admin' | 'Marketing' | 'Kepala Gudang' | 'Staf Packing' | 'Kurir'
+  no_telp       String
+  status_aktif  Boolean            @default(true)
+  pesanan_kurir PesananPenjualan[] @relation("KurirPesanan")
+  created_at    DateTime           @default(now())
+}
+
+model Pemasok {
+  id_pemasok       Int                 @id @default(autoincrement())
+  username         String              @unique
+  password_hash    String
+  nama_pemasok     String
+  kategori_pemasok String              // 'Utama' | 'Cadangan'
+  alamat_pemasok   String
+  no_telp          String
+  pengadaan        PengadaanPasokan[]
+  penerimaan       PenerimaanPasokan[]
+  created_at       DateTime            @default(now())
+}
+
+model Pelanggan {
+  id_pelanggan        Int                 @id @default(autoincrement())
+  username            String              @unique
+  password_hash       String
+  nama_institusi      String
+  nama_kontak         String
+  kategori            String              @default("Resto") // 'Industri' | 'Resto' | 'Retail'
+  alamat_pengiriman   String
+  no_telp             String
+  no_virtual_account  String              @unique
+  limit_kredit        Float
+  saldo_piutang_aktif Float               @default(0)
+  pesanan             PesananPenjualan[]
+  pembayaran          RiwayatPembayaran[]
+  created_at          DateTime            @default(now())
+}
+
+model Barang {
+  id_barang       Int                 @id @default(autoincrement())
+  kode_qr_barcode String              @unique
+  nama_sayuran    String
+  deskripsi       String
+  harga_jual_kg   Float
+  harga_beli_kg   Float
+  stok_sistem_kg  Float               @default(0)
+  stok_rusak_kg   Float               @default(0)
+  satuan          String              @default("kg")
+  pengadaan       PengadaanPasokan[]
+  penerimaan      PenerimaanPasokan[]
+  lots            StokLot[]
+  mutasi          MutasiStok[]
+  detail_pesanan  DetailPesanan[]
+}
+
+model PengadaanPasokan {
+  id_po             String              @id
+  id_pemasok        Int
+  id_barang         Int
+  qty_pesan_kg      Float
+  harga_beli_kg     Float
+  tgl_pesan         DateTime            @default(now())
+  tgl_estimasi_tiba DateTime
+  status_po         String              @default("Menunggu Konfirmasi")
+  catatan           String?
+  pemasok           Pemasok             @relation(fields: [id_pemasok], references: [id_pemasok])
+  barang            Barang              @relation(fields: [id_barang], references: [id_barang])
+  penerimaan        PenerimaanPasokan[]
+
+  @@index([id_pemasok, status_po])
+  @@index([tgl_pesan])
+}
+
+model PenerimaanPasokan {
+  id_penerimaan      Int               @id @default(autoincrement())
+  id_po              String?
+  id_pemasok         Int
+  id_barang          Int
+  tgl_terima         DateTime          @default(now())
+  qty_aktual_scan    Float
+  qty_retur_rusak    Float             @default(0)
+  qty_layak          Float
+  total_tagihan_beli Float
+  petugas_nama       String
+  catatan_inspeksi   String?
+  po                 PengadaanPasokan? @relation(fields: [id_po], references: [id_po])
+  pemasok            Pemasok           @relation(fields: [id_pemasok], references: [id_pemasok])
+  barang             Barang            @relation(fields: [id_barang], references: [id_barang])
+  lots               StokLot[]
+
+  @@index([tgl_terima])
+}
+
+model StokLot {
+  id_lot          Int                @id @default(autoincrement())
+  kode_lot        String             @unique
+  id_barang       Int
+  id_penerimaan   Int?
+  tgl_panen       DateTime
+  tgl_masuk       DateTime           @default(now())
+  tgl_batas_layak DateTime
+  qty_awal_kg     Float
+  qty_sisa_kg     Float
+  status_lot      String             @default("Tersedia")
+  barang          Barang             @relation(fields: [id_barang], references: [id_barang])
+  penerimaan      PenerimaanPasokan? @relation(fields: [id_penerimaan], references: [id_penerimaan])
+  mutasi          MutasiStok[]
+
+  @@index([id_barang, status_lot, tgl_masuk])
+}
+
+model MutasiStok {
+  id_mutasi    Int      @id @default(autoincrement())
+  id_barang    Int
+  id_lot       Int?
+  jenis_mutasi String
+  qty_kg       Float
+  keterangan   String
+  petugas      String
+  tgl_mutasi   DateTime @default(now())
+  barang       Barang   @relation(fields: [id_barang], references: [id_barang])
+  lot          StokLot? @relation(fields: [id_lot], references: [id_lot])
+
+  @@index([tgl_mutasi])
+}
+
+model PesananPenjualan {
+  id_pesanan             String              @id
+  id_pelanggan           Int
+  id_kurir               Int?
+  dibuat_oleh            String              @default("Pelanggan")
+  tgl_pesan              DateTime            @default(now())
+  total_qty_kg           Float
+  total_tagihan_jual     Float
+  metode_bayar           String              @default("Nota Gantung")
+  status_sistem          String              @default("Packing FIFO")
+  alasan_tolak           String?
+  checklist_fifo_ok      Boolean             @default(false)
+  nama_penerima          String?
+  bukti_foto_digital     String?
+  nominal_potongan_retur Float               @default(0)
+  catatan_retur          String?
+  tgl_dikirim            DateTime?
+  tgl_selesai            DateTime?
+  pelanggan              Pelanggan           @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  kurir                  Karyawan?           @relation("KurirPesanan", fields: [id_kurir], references: [id_karyawan])
+  details                DetailPesanan[]
+  pembayaran             RiwayatPembayaran[]
+
+  @@index([status_sistem, tgl_pesan])
+  @@index([id_pelanggan, tgl_pesan])
+  @@index([id_kurir, status_sistem])
+}
+
+model DetailPesanan {
+  id_detail               Int              @id @default(autoincrement())
+  id_pesanan              String
+  id_barang               Int
+  qty_order               Float
+  harga_satuan_saat_pesan Float
+  subtotal                Float
+  kode_lot_alokasi        String?
+  pesanan                 PesananPenjualan @relation(fields: [id_pesanan], references: [id_pesanan], onDelete: Cascade)
+  barang                  Barang           @relation(fields: [id_barang], references: [id_barang])
+}
+
+model RiwayatPembayaran {
+  id_pembayaran      Int               @id @default(autoincrement())
+  id_pelanggan       Int
+  id_pesanan         String?
+  tgl_pembayaran     DateTime          @default(now())
+  nominal_bayar      Float
+  metode             String            @default("Virtual Account")
+  status_bayar       String            @default("Lunas") // 'Lunas' | 'Menunggu Verifikasi' | 'Ditolak'
+  bukti_transfer_url String?
+  diverifikasi_oleh  String?
+  keterangan         String
+  pelanggan          Pelanggan         @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  pesanan            PesananPenjualan? @relation(fields: [id_pesanan], references: [id_pesanan])
+
+  @@index([id_pelanggan, tgl_pembayaran])
+  @@index([status_bayar])
+}
